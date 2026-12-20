@@ -4,7 +4,7 @@
  * the download count is GitHub's own. */
 
 /* `pages` are the parsed apps/<id>.json, `assets` the release's [{ name, size, download_count }]. */
-function buildCatalogue(pages, assets) {
+function buildCatalogue(pages, assets, reviews) {
     const files = new Map(assets.map((a) => [a.name, a]));
     const apps = [];
     for (const p of pages) {
@@ -18,7 +18,13 @@ function buildCatalogue(pages, assets) {
         });
     }
     apps.sort((a, b) => b.t - a.t || (a.id < b.id ? -1 : 1));
-    return JSON.stringify({ apps: apps.slice(0, 2000) }) + "\n";
+    /* stars for any game reviewed, the featured ones too: id -> [sum of stars, how many] */
+    const ratings = {};
+    for (const r of reviews || []) {
+        if (!r || typeof r.id !== "string" || !/^[A-Za-z0-9_-]{12}$/.test(r.id) || !(r.n > 0)) continue;
+        ratings[r.id] = [Number(r.sum) || 0, Number(r.n)];
+    }
+    return JSON.stringify({ apps: apps.slice(0, 2000), ratings }) + "\n";
 }
 
 async function main() {
@@ -37,11 +43,14 @@ async function main() {
         assets.push(...some);
         if (some.length < 100) break;
     }
-    const pages = [];
-    for (const name of fs.existsSync("apps") ? fs.readdirSync("apps") : []) {
-        try { pages.push(JSON.parse(fs.readFileSync("apps/" + name, "utf8"))); } catch (e) { console.log("skipped " + name); }
-    }
-    fs.writeFileSync("catalogue.json", buildCatalogue(pages, assets));
+    const readAll = (dir) => {
+        const out = [];
+        for (const name of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+            try { out.push(JSON.parse(fs.readFileSync(dir + "/" + name, "utf8"))); } catch (e) { console.log("skipped " + name); }
+        }
+        return out;
+    };
+    fs.writeFileSync("catalogue.json", buildCatalogue(readAll("apps"), assets, readAll("reviews")));
 }
 
 if (typeof require === "function" && typeof module === "object" && require.main === module) {
