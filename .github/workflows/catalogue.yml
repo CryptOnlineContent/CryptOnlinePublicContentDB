@@ -1,7 +1,8 @@
 name: catalogue
 on:
   push:
-    paths: ["apps/**", "build-catalogue.js", ".github/workflows/catalogue.yml"]
+    branches: ["**"]            # not tags: making the release must not start it
+    paths: ["apps/**", "reviews/**", "build-catalogue.js", ".github/workflows/catalogue.yml"]
   schedule:
     - cron: "17 5 * * *"        # once a day, for the download counts
   workflow_dispatch:
